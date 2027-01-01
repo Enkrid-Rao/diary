@@ -246,6 +246,61 @@
     cm.focus();
   }
 
+  /* `$` 的公式手感（autoPairs 开启时生效）：
+     closebrackets 默认在 `$|$` 里再按 `$` 时会直接跳过右边的 `$`，得到 `$$|`；
+     写公式时更顺手的是：
+       · 空的行内公式 `$|$` 里再按 `$`：在中间补一对 `$$`，变成 `$$|$$`；
+       · 已经写了内容 `$x|$`（或 `$$x|$$`）再按 `$`：跳过右侧闭合的 `$`
+         （行间公式一次跳两个），光标落到公式右边；
+     其他情况（自动配对、选中包裹等）返回 CodeMirror.Pass，交给 closebrackets。 */
+  function handleDollar(cm) {
+    const ranges = cm.listSelections();
+    if (ranges.length !== 1 || !ranges[0].empty()) return CodeMirror.Pass;
+    const cur = ranges[0].head;
+    const line = cm.getLine(cur.line);
+    const ch = cur.ch;
+    const prev = line.charAt(ch - 1);
+    const next = line.charAt(ch);
+    if (next !== "$") return CodeMirror.Pass;
+    if (prev === "$" && line.charAt(ch - 2) !== "\\") {
+      let runL = 1, runR = 1;
+      while (runL < 2 && line.charAt(ch - 1 - runL) === "$") runL++;
+      while (runR < 2 && line.charAt(ch + runR) === "$") runR++;
+      if (runL === 1 && runR === 1) {
+        cm.operation(() => {
+          cm.replaceRange("$$", cur);
+          cm.setCursor({ line: cur.line, ch: ch + 1 });
+        });
+        return;
+      }
+      cm.setCursor({ line: cur.line, ch: ch + Math.min(runL, runR, 2) });
+      return;
+    }
+    // 光标前是内容、右边是闭合的 `$`：按开头定界符长度跳（行内跳 1 个，行间跳 2 个）。
+    // 行间公式可能跨行，所以从光标处往前跨行找最近的未转义 `$` 定界符。
+    let openLen = 0;
+    for (let lineNo = cur.line, stop = ch; lineNo >= 0; lineNo--, stop = 0) {
+      const text = cm.getLine(lineNo);
+      if (lineNo !== cur.line && !text.trim()) break;   // 空行当作段落边界
+      const end = lineNo === cur.line ? stop : text.length;
+      for (let i = end - 1; i >= 0; i--) {
+        if (text.charAt(i) !== "$") continue;
+        let bs = 0;
+        for (let k = i - 1; k >= 0 && text.charAt(k) === "\\"; k--) bs++;
+        if (bs % 2) continue;                           // 被转义的 \$
+        let n = 1;
+        for (let k = i - 1; k >= 0 && text.charAt(k) === "$"; k--) n++;
+        for (let k = i + 1; k < end && text.charAt(k) === "$"; k++) n++;
+        openLen = n >= 2 ? 2 : 1;
+        break;
+      }
+      if (openLen) break;
+    }
+    const skip = (openLen === 2 && line.charAt(ch + 1) === "$") ? 2 : 1;
+    cm.setCursor({ line: cur.line, ch: ch + skip });
+  }
+  const dollarKeyMap = { "'$'": handleDollar };
+
   const cm = CodeMirror.fromTextArea($("#editor"), {
     mode: "markdown",
     theme: "dracula",
@@ -1863,6 +1918,10 @@
     cm.setOption("autoCloseBrackets", s.editor.autoPairs ? {
       pairs: "()[]{}''\"\"``$$", explode: "[]{}()", override: true,
     } : false);
+    // setOption 会把 closebrackets 的 keyMap 重新放到最前面，这里再把 `$` 的
+    // 专属处理压到它前面；关掉自动配对时一起摘掉，`$` 恢复普通输入。
+    cm.removeKeyMap(dollarKeyMap);
+    if (s.editor.autoPairs) cm.addKeyMap(dollarKeyMap);
     const wrap = cm.getWrapperElement();
     wrap.style.fontSize = s.editor.fontSize + "px";
     wrap.style.lineHeight = String(s.editor.lineHeight);
@@ -1897,6 +1956,8 @@
     italic: (c) => wrapToken(c, "*"),
     code: (c) => wrapToken(c, "`"),
     strike: (c) => wrapToken(c, "~~"),
+    mathInline: (c) => wrapToken(c, "$"),
+    mathDisplay: (c) => wrapToken(c, "$$"),
     link: (c) => insertLink(c),
     h1: (c) => toggleHeading(c, 1),
     h2: (c) => toggleHeading(c, 2),
@@ -1909,8 +1970,8 @@
     lineBelow: (c) => insertLineBelow(c),
     selectLine: (c) => selectCurrentLine(c),
   };
-  const EDITOR_ACTIONS = ["bold", "italic", "code", "strike", "link", "h1", "h2", "h3",
-                          "lineBelow", "selectLine"];
+  const EDITOR_ACTIONS = ["bold", "italic", "code", "strike", "mathInline", "mathDisplay",
+                          "link", "h1", "h2", "h3", "lineBelow", "selectLine"];
 
   const SC_LABELS = [
     ["save", "保存"],
@@ -1918,6 +1979,8 @@
     ["italic", "斜体"],
     ["code", "行内代码"],
     ["strike", "删除线"],
+    ["mathInline", "行内公式"],
+    ["mathDisplay", "行间公式"],
     ["link", "插入链接"],
     ["search", "全文搜索"],
     ["h1", "一级标题"],

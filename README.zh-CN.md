@@ -175,6 +175,7 @@ python app.py
 | 保存 | `Ctrl+S` | 加粗 | `Ctrl+B` |
 | 斜体 | `Ctrl+I` | 行内代码 | `Ctrl+E` |
 | 删除线 | `Ctrl+Shift+X` | 链接 | `Ctrl+K` |
+| 行内公式 | `Ctrl+M` | 行间公式 | `Ctrl+Shift+M` |
 | 全文搜索 | `Ctrl+F` | 设置 | `Ctrl+,` |
 | 前一天 / 后一天 | `Alt+←` / `Alt+→` | 回到今天 | `Ctrl+T` |
 | 收起侧栏 | `Ctrl+\` | 一至三级标题 | `Ctrl+1…3` |

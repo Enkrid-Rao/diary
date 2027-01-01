@@ -184,6 +184,7 @@ Every shortcut is rebindable in **Settings → Shortcuts**.
 | Save | `Ctrl+S` | Bold | `Ctrl+B` |
 | Italic | `Ctrl+I` | Inline code | `Ctrl+E` |
 | Strikethrough | `Ctrl+Shift+X` | Link | `Ctrl+K` |
+| Inline math | `Ctrl+M` | Display math | `Ctrl+Shift+M` |
 | Full-text search | `Ctrl+F` | Settings | `Ctrl+,` |
 | Previous / next day | `Alt+←` / `Alt+→` | Back to today | `Ctrl+T` |
 | Toggle sidebar | `Ctrl+\` | Heading 1–3 | `Ctrl+1…3` |

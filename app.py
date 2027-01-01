@@ -118,6 +118,8 @@ DEFAULT_SHORTCUTS = {
     "italic": "Ctrl-I",
     "code": "Ctrl-E",
     "strike": "Ctrl-Shift-X",
+    "mathInline": "Ctrl-M",          # 行内公式 $...$
+    "mathDisplay": "Ctrl-Shift-M",   # 行间公式 $$...$$
     "link": "Ctrl-K",
     "search": "Ctrl-F",
     "h1": "Ctrl-1",
